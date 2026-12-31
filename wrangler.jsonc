@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dimas-escazu",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/calendario.ics"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "dimas-escazu", "database_id": "21513b42-a609-4292-b220-b3262759f667", "migrations_dir": "migrations" }],
+  "observability": { "enabled": true, "logs": { "enabled": true }, "traces": { "enabled": true, "head_sampling_rate": 0.05 } }
+}

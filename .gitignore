@@ -1,0 +1,7 @@
+node_modules
+.wrangler
+.env*
+.dev.vars*
+scripts/seed.json
+copia-dimas-*.json
+obsidian-dimas-*.zip

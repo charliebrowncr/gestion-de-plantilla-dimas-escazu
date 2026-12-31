@@ -1,0 +1,10 @@
+CREATE TABLE records (
+  col TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL CHECK (json_valid(data)),
+  version INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL,
+  PRIMARY KEY (col, id)
+) WITHOUT ROWID;
+CREATE TABLE history (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, col TEXT NOT NULL, id TEXT NOT NULL,
+  data TEXT NOT NULL, op TEXT NOT NULL, at TEXT NOT NULL
+);
+CREATE INDEX history_item ON history (col, id);
