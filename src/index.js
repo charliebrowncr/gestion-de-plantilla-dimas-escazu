@@ -1,6 +1,6 @@
 import { calendario } from './ics.js';
 
-export const COLS = ['ajustes', 'jugadoras', 'staff', 'lesiones', 'mediciones', 'sesiones', 'partidos', 'viajes', 'permisos', 'tacticas', 'fases'];
+export const COLS = ['ajustes', 'jugadoras', 'staff', 'lesiones', 'mediciones', 'sesiones', 'partidos', 'viajes', 'permisos', 'tacticas', 'fases', 'bienestar', 'rutinas', 'fuerza', 'menus', 'hidratacion', 'objetivos'];
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_BODY = 1_500_000, MAX_REC = 400_000;
 
@@ -53,6 +53,20 @@ async function api(request, env, url) {
     await db.batch([guardarPrevio(db, 'editar', at, h.col, h.id),
       db.prepare('INSERT INTO records (col,id,data,version,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, version=version+1, updated_at=excluded.updated_at').bind(h.col, h.id, h.data, at)]);
     return json({ ok: true });
+  }
+  // Cada jugadora responde desde su teléfono: se fusiona sin pisar las respuestas de las demás.
+  if (m === 'POST' && a === 'control') {
+    const { fecha, r } = await cuerpo(request);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '') || !r || typeof r !== 'object' || Array.isArray(r)) throw new Fallo(400, 'Control inválido');
+    const limpio = {};
+    for (const [id, x] of Object.entries(r)) {
+      if (!ID.test(id) || !x || typeof x !== 'object') throw new Fallo(400, 'Control inválido');
+      const o = limpio[id] = {};
+      for (const k of ['cal', 'est', 'fat', 'dol', 'ani', 'hs']) { if (!(k in x)) continue; const v = x[k]; if (v === null || v === '') { o[k] = null; continue; } if (typeof v !== 'number' || (k === 'hs' ? v < 0 || v > 16 : !Number.isInteger(v) || v < 1 || v > 5)) throw new Fallo(400, 'Valor fuera de rango'); o[k] = v; }
+      for (const k of ['zona', 'nota']) if (k in x) o[k] = x[k] ? String(x[k]).slice(0, 500) : null;
+    }
+    const f = await db.prepare("INSERT INTO records (col,id,data,version,updated_at) VALUES ('bienestar',?1,json_patch('{}',?2),1,?3) ON CONFLICT(col,id) DO UPDATE SET data=json_patch(data,?2), version=version+1, updated_at=?3 RETURNING id,data,version").bind(fecha, JSON.stringify({ r: limpio, demo: null }), at).first();
+    return json(fila(f));
   }
   if (m === 'POST' && a === 'lote') {
     const { poner = [], borrar = [] } = await cuerpo(request);

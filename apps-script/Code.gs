@@ -8,6 +8,10 @@ const HOJAS = {
   mediciones: ['id', 'jugadora', 'fecha', 'peso', 'grasa', 'musculo', 'v30', 'cmj', 'yoyo', 'valor'],
   viajes: ['id', 'destino', 'salida', 'regreso', 'transporte', 'hotel', 'responsable'],
   permisos: ['id', 'jugadora', 'tipo', 'desde', 'hasta', 'notas'],
+  fuerza: ['id', 'jugadora', 'fecha', 'ej', 'kg', 'reps', 'rir', 'notas'],
+  hidratacion: ['id', 'jugadora', 'fecha', 'antes', 'despues', 'liquido', 'minutos'],
+  objetivos: ['id', 'jugadora', 'area', 'objetivo', 'avance', 'plazo', 'responsable', 'notas'],
+  bienestar: ['fecha', 'jugadora', 'hs', 'cal', 'est', 'fat', 'dol', 'ani', 'zona', 'nota'],
   fases: ['id', 'nombre', 'tipo', 'desde', 'hasta', 'objetivo'],
 };
 const NUMEROS = ['dorsal', 'altura', 'peso'];
@@ -30,6 +34,10 @@ function pedir_(ruta, metodo, cuerpo) {
 function traerTodo() {
   const datos = pedir_('todo'), libro = SpreadsheetApp.getActive(), nombres = {};
   datos.jugadoras.forEach(function (j) { nombres[j.id] = j.nombre; });
+  // Bienestar guarda un registro por día: aquí se abre en una fila por jugadora.
+  datos.bienestar = datos.bienestar.reduce(function (a, d) {
+    return a.concat(Object.keys(d.r || {}).map(function (j) { return Object.assign({ fecha: d.id, jugadora: j }, d.r[j]); }));
+  }, []);
   Object.keys(HOJAS).forEach(function (col) {
     const cols = HOJAS[col], hoja = libro.getSheetByName(col) || libro.insertSheet(col);
     const filas = datos[col].map(function (r) {
